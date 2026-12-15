@@ -18,7 +18,7 @@ ORDER BY 1 DESC LIMIT 100`;
 // Por cada link: clics y lo que pasó en GitHub los 4 días desde que se publicó, contra los 4 días anteriores.
 // Es una coincidencia en el tiempo, no una prueba de causa.
 const LINKS = `
-WITH sd AS (SELECT day, repo, stars - LAG(stars) OVER (PARTITION BY repo ORDER BY day) AS delta FROM repo_daily),
+WITH sd AS (SELECT date AS day, repo, stars AS delta FROM star_days),
 l AS (SELECT slug, target, repo, created_at, date(created_at) AS d0, date(created_at, '+3 day') AS d1,
                   date(created_at, '-4 day') AS b0, date(created_at, '-1 day') AS b1 FROM links)
 SELECT slug, target, repo, d0,
@@ -40,7 +40,7 @@ export async function page(req: Request, env: Env): Promise<Response> {
   if (!authorized(req, env)) return new Response('not found', { status: 404 });
   const q = (sql: string) => env.DB.prepare(sql);
   const [week, followers, events, stars, forks, repoVisits, daily, referrers, paths, last, links] = (await env.DB.batch([
-    q(`WITH sd AS (SELECT day, repo, stars - LAG(stars) OVER (PARTITION BY repo ORDER BY day) AS delta FROM repo_daily) SELECT
+    q(`WITH sd AS (SELECT date AS day, repo, stars AS delta FROM star_days) SELECT
       (SELECT COALESCE(SUM(count),0) FROM profile_views WHERE day > date('now','-7 day')) AS pv,
       (SELECT COALESCE(SUM(count),0) FROM profile_views WHERE day <= date('now','-7 day') AND day > date('now','-14 day')) AS pv_prev,
       (SELECT COALESCE(SUM(views),0) FROM traffic_daily WHERE date > date('now','-7 day')) AS rv,
@@ -49,7 +49,7 @@ export async function page(req: Request, env: Env): Promise<Response> {
       (SELECT COUNT(*) FROM forks WHERE created_at > date('now','-7 day')) AS fk`),
     q('SELECT day, followers, following FROM profile_daily ORDER BY day DESC LIMIT 8'),
     q(FOLLOWER_EVENTS),
-    q(`WITH sd AS (SELECT day, repo, stars - LAG(stars) OVER (PARTITION BY repo ORDER BY day) AS delta FROM repo_daily) SELECT day, repo, (CASE WHEN delta > 0 THEN '+' ELSE '' END) || delta AS delta FROM sd WHERE delta != 0 ORDER BY day DESC LIMIT 30`),
+    q(`WITH sd AS (SELECT date AS day, repo, stars AS delta FROM star_days) SELECT day, repo, (CASE WHEN delta > 0 THEN '+' ELSE '' END) || delta AS delta FROM sd WHERE delta != 0 ORDER BY day DESC LIMIT 30`),
     q('SELECT repo, owner, created_at FROM forks ORDER BY created_at DESC LIMIT 30'),
     q(`SELECT repo, SUM(views) AS views, SUM(view_uniques) AS uniques, SUM(clones) AS clones
        FROM traffic_daily WHERE date > date('now','-14 day') GROUP BY repo ORDER BY views DESC`),
@@ -149,8 +149,8 @@ ${table(paths, [['path', 'Página'], ['count', 'Visitas'], ['uniques', 'Personas
 ${table(events, [['day', 'Día'], ['kind', ''], ['login', 'Usuario']], 'Aún no hay cambios: se comparan las fotos de cada día a partir de mañana.')}
 
 <h2>Estrellas</h2>
-<p class="muted">GitHub no dice quién dio la estrella sin permisos de escritura; se cuenta cuántas cambian cada día.</p>
-${table(stars, [['day', 'Día'], ['repo', 'Repo'], ['delta', 'Estrellas']], 'Sin cambios en las estrellas todavía.')}
+<p class="muted">GitHub no dice quién dio la estrella, solo cuántas llegaron cada día.</p>
+${table(stars, [['day', 'Día'], ['repo', 'Repo'], ['delta', 'Estrellas']], 'Sin estrellas todavía.')}
 
 <h2>Forks</h2>
 ${table(forks, [['created_at', 'Fecha'], ['owner', 'Usuario'], ['repo', 'Repo']], 'Sin forks registrados.')}
