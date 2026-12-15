@@ -1,42 +1,59 @@
-# pulse
+# Buildtrail — is building in public actually working? Find out.
 
-Qué de lo que publicas afuera (posts, repos, PRs) trae gente a tu perfil de GitHub, para repetirlo.
+**git blame for your GitHub growth.**
 
-En vivo en https://pulse.harold18m.dev (la página pide `DASH_KEY`).
+You post on X, write on LinkedIn, ship a repo, land a PR somewhere. Some of it brings people to your GitHub
+and most of it doesn't. GitHub won't tell you which: repo traffic disappears after 14 days, followers have no dates,
+and nothing ties a visit back to the post that caused it.
 
-GitHub borra el traffic de cada repo a los 14 días y no guarda fechas de followers. Este Worker toma
-una foto diaria (cron cada hora, de a 6 repos) y la guarda en D1, para tener el historial que GitHub no da.
+Buildtrail gives every post its own short link, counts the clicks, and lines them up with what happened on
+your GitHub in the days that followed: profile views, repo visits, new followers, stars.
 
-- `/` resumen de la semana y detalle (protegido con `DASH_KEY`, `?k=` la deja en una cookie)
-- `/<slug>` link rastreable de una publicación: cuenta el clic (fecha, referer, país; marca las vistas previas de bots) y redirige
-- `/views.svg` badge de visitas al perfil, para el README del perfil
-- `/collect` corre la recolección a mano (también con `DASH_KEY`)
+```
+buildtrail.harold18m.dev/x-reaper          → 41 clicks · profile views 63 (12 the days before) · +3 followers · +5 stars
+buildtrail.harold18m.dev/linkedin-cartero  → 9 clicks  · profile views 14 (11 the days before) · +0 followers
+```
+<sub>Illustrative numbers. Real ones are coming: see below.</sub>
 
-GitHub no dice quién visita: el "quién" sale solo de followers, estrellas y forks.
+## Built in public, measured with itself
 
-## Crear un link por publicación
+I'm building Buildtrail in public, and every post about it carries its own Buildtrail link. The launch is the
+first real demo: the numbers in this README will be swapped for my own once there are some.
+
+## What it records
+
+- **Links per post.** `/x-reaper` counts the click (date, referer, country) and redirects. Link previews from X,
+  LinkedIn, WhatsApp and Slack are counted separately so they don't inflate the numbers.
+- **Daily GitHub snapshot.** Views, clones, referrers and popular pages for every public repo; followers who came and
+  went; stars and forks with dates. Stored in D1 so the history outlives GitHub's 14-day window.
+- **Profile views.** A badge for your profile README: `![profile views](https://<your-domain>/views.svg)`.
+
+GitHub doesn't say *who* visits. The "who" comes only from followers, stars and forks.
+
+The comparison is the 4 days after a post against the 4 days before. It shows what happened at the same time, not
+proof that the post caused it.
+
+## Run your own
+
+One Cloudflare Worker, one D1 database, an hourly cron (6 repos per run, to fit the free plan's subrequest limit).
 
 ```sh
-scripts/link.sh x-reaper                       # -> pulse.harold18m.dev/x-reaper
-scripts/link.sh linkedin-cartero               # sin destino: el repo propio que nombra (cartero) o el perfil
-scripts/link.sh x-reaper https://github.com/platanus-hack/platanus-hack-26-cl-team-7
+# wrangler.jsonc: set GH_USER, PUBLIC_URL and your route
+npx wrangler deploy                                   # creates the D1 database on first deploy
+npx wrangler d1 migrations apply buildtrail --remote
+npx wrangler secret put GITHUB_TOKEN                  # fine-grained, read-only: Administration (repos) + Starring (account)
+npx wrangler secret put DASH_KEY                      # protects the dashboard and link creation
 ```
 
-O el formulario de la página. Cada link es el registro de la publicación: la página muestra sus clics y lo que pasó
-en GitHub los 4 días siguientes (visitas, followers, estrellas) contra los 4 días anteriores.
-
-## Secretos
+Create a link from the dashboard form, or:
 
 ```sh
-wrangler secret put GITHUB_TOKEN   # fine-grained, solo lectura: Administration (traffic) y Metadata, todos los repos
-wrangler secret put DASH_KEY
+scripts/link.sh x-reaper                              # no target: the own repo the slug names, or your profile
+scripts/link.sh x-reaper https://github.com/org/repo
 ```
 
-## Deploy
+Days are counted in UTC. The dashboard is in Spanish for now.
 
-```sh
-npx wrangler deploy                                  # crea la D1 "pulse" la primera vez
-npx wrangler d1 migrations apply pulse --remote
-```
+## License
 
-Los días se cuentan en UTC.
+MIT
