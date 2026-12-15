@@ -8,6 +8,7 @@ export interface Env {
   GH_USER: string;
   PUBLIC_URL: string;
   GITHUB_TOKEN?: string; // fine-grained, solo lectura; sin él no hay traffic ni estrellas
+  TOKEN_EXPIRES?: string; // fecha de vencimiento del GITHUB_TOKEN, para avisar en la página
   DASH_KEY?: string; // protege la página, /links y /collect
 }
 

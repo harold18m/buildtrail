@@ -66,6 +66,9 @@ export async function page(req: Request, env: Env): Promise<Response> {
   const error = url.searchParams.get('error');
   const msg = error ? `<p class="error">${esc(error)}</p>`
     : nuevo ? `<p class="ok">Listo. Usa este link en tu publicación: <b>${esc(env.PUBLIC_URL.replace('https://', ''))}/${esc(nuevo)}</b></p>` : '';
+  const expires = env.TOKEN_EXPIRES ? Math.ceil((Date.parse(env.TOKEN_EXPIRES) - Date.now()) / 864e5) : null;
+  const tokenWarn = expires != null && expires <= 21
+    ? `<p class="error">${expires > 0 ? `El token de GitHub vence en ${expires} días` : 'El token de GitHub venció'} (${esc(env.TOKEN_EXPIRES)}). Renuévalo en github.com/settings/personal-access-tokens y cárgalo con <code>wrangler secret put GITHUB_TOKEN</code>.</p>` : '';
   const vs = (a: number, b: number) => `${a} <small class="muted">(${b})</small>`;
   const weekLinks = links.filter((l) => l.d0 > isoDaysAgo(7));
   const w = week[0];
@@ -102,6 +105,7 @@ button{font:inherit;padding:.5rem 1rem;border:0;border-radius:8px;background:#0a
 </style>
 <h1>Mira quién está mirando tu GitHub</h1>
 <p class="muted">@${esc(env.GH_USER)} · última foto: ${esc(last[0]?.day ?? 'ninguna aún')}</p>
+${tokenWarn}
 
 <h2>Esta semana</h2>
 <div class="cards">

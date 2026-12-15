@@ -4,7 +4,7 @@
   "compatibility_date": "2026-12-01",
   // cada hora: el primer run del día guarda perfil y followers, los siguientes avanzan por los repos
   "triggers": { "crons": ["7 * * * *"] },
-  "vars": { "GH_USER": "harold18m", "PUBLIC_URL": "https://pulse.harold18m.dev" },
+  "vars": { "GH_USER": "harold18m", "PUBLIC_URL": "https://pulse.harold18m.dev", "TOKEN_EXPIRES": "2027-03-15" },
   "routes": [{ "pattern": "pulse.harold18m.dev", "custom_domain": true }],
   "d1_databases": [{ "binding": "DB", "database_name": "pulse", "migrations_dir": "migrations" }]
 }
