@@ -1,6 +1,8 @@
 import type { Env } from './index';
 import { gh, ghAll } from './github';
 
+// Las estrellas salen de stargazers_count en la foto diaria de repo_daily: GitHub no deja listar
+// stargazers sin un token con scope repo, así que el crecimiento se deriva día a día.
 // Workers Free permite 50 subrequests por invocación: ~6 por repo, así que van de a 6.
 const BATCH = 6;
 const MAX_ATTEMPTS = 3;
@@ -53,20 +55,10 @@ async function collectRepo(env: Env, day: string, r: { repo: string; stars: numb
   const db = env.DB;
   const stmts: D1PreparedStatement[] = [];
 
-  // estrellas y forks no deben tumbar el traffic del repo: si fallan, se anota y sigue
+  // los forks no deben tumbar el traffic del repo: si fallan, se anota y sigue
   const optional = async <T>(what: string, fn: () => Promise<T>): Promise<T | []> => {
     try { return await fn(); } catch (e) { console.warn(`${r.repo} ${what}: ${(e as Error).message}`); return []; }
   };
-
-  if (r.stars > 0) {
-    const stargazers = await optional('estrellas', () => ghAll(env, `/repos/${full}/stargazers`, 'application/vnd.github.star+json'));
-    for (const s of stargazers) {
-      stmts.push(db.prepare(
-        `INSERT INTO stars (repo, login, starred_at, first_seen, last_seen) VALUES (?, ?, ?, ?, ?)
-         ON CONFLICT (repo, login) DO UPDATE SET last_seen = excluded.last_seen`,
-      ).bind(r.repo, s.user.login, s.starred_at, day, day));
-    }
-  }
 
   if (r.forks > 0) {
     const forks = await optional('forks', () => ghAll(env, `/repos/${full}/forks`));
