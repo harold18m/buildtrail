@@ -1,4 +1,5 @@
 import { collect } from './collect';
+import { badge } from './badge';
 
 export interface Env {
   DB: D1Database;
@@ -16,6 +17,7 @@ export const authorized = (req: Request, env: Env) => {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
+    if (url.pathname === '/views.svg') return badge(env);
     if (url.pathname === '/collect' && authorized(req, env)) return Response.json(await collect(env));
     return new Response('not found', { status: 404 });
   },
