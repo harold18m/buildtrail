@@ -25,7 +25,7 @@ first real demo: the numbers in this README will be swapped for my own once ther
 - **Links per post.** `/x-reaper` counts the click (date, referer, country) and redirects. Link previews from X,
   LinkedIn, WhatsApp and Slack are counted separately so they don't inflate the numbers.
 - **Daily GitHub snapshot.** Views, clones, referrers and popular pages for every public repo; followers who came and
-  went; star counts per day (GitHub won't list stargazers without a write-scoped token) and forks with dates. Stored in D1 so the history outlives GitHub's 14-day window.
+  went; new stars per day from GitHub's stargazers history (rebuilt back ~30 weeks on the first run) and forks with dates. Stored in D1 so the history outlives GitHub's 14-day window.
 - **Profile views.** A badge for your profile README: `![profile views](https://<your-domain>/views.svg)`.
 
 GitHub doesn't say *who* visits. The "who" comes only from followers and forks.
