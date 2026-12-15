@@ -2,7 +2,7 @@ import type { Env } from './index';
 
 export async function gh(env: Env, path: string, accept = 'application/vnd.github+json'): Promise<any> {
   const headers: Record<string, string> = {
-    'User-Agent': 'pulse-worker',
+    'User-Agent': 'buildtrail',
     Accept: accept,
     'X-GitHub-Api-Version': '2022-11-28',
   };

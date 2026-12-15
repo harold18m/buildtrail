@@ -90,7 +90,7 @@ export async function page(req: Request, env: Env): Promise<Response> {
     .join('');
 
   const html = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>pulse · ${esc(env.GH_USER)}</title>
+<title>buildtrail · ${esc(env.GH_USER)}</title>
 <style>
 body{font:15px/1.5 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1a1a1a}
 h1{margin:0}h2{margin-top:2.5rem;border-bottom:1px solid #ddd;padding-bottom:.3rem}.muted,.empty{color:#777}

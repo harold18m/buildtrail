@@ -1,9 +1,9 @@
 {
-  "name": "pulse",
+  "name": "buildtrail",
   "private": true,
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "db:migrate": "wrangler d1 migrations apply pulse --remote"
+    "db:migrate": "wrangler d1 migrations apply buildtrail --remote"
   }
 }
