@@ -18,7 +18,8 @@ ORDER BY 1 DESC LIMIT 100`;
 // Por cada link: clics y lo que pasó en GitHub los 4 días desde que se publicó, contra los 4 días anteriores.
 // Es una coincidencia en el tiempo, no una prueba de causa.
 const LINKS = `
-WITH l AS (SELECT slug, target, repo, created_at, date(created_at) AS d0, date(created_at, '+3 day') AS d1,
+WITH sd AS (SELECT day, repo, stars - LAG(stars) OVER (PARTITION BY repo ORDER BY day) AS delta FROM repo_daily),
+l AS (SELECT slug, target, repo, created_at, date(created_at) AS d0, date(created_at, '+3 day') AS d1,
                   date(created_at, '-4 day') AS b0, date(created_at, '-1 day') AS b1 FROM links)
 SELECT slug, target, repo, d0,
   (SELECT COUNT(*) FROM clicks c WHERE c.slug = l.slug AND c.bot = 0) AS clicks,
@@ -29,8 +30,8 @@ SELECT slug, target, repo, d0,
   (SELECT COALESCE(SUM(count), 0) FROM profile_views WHERE day BETWEEN b0 AND b1) AS pv_b,
   (SELECT COALESCE(SUM(views), 0) FROM traffic_daily t WHERE (l.repo IS NULL OR t.repo = l.repo) AND date BETWEEN d0 AND d1) AS rv,
   (SELECT COALESCE(SUM(views), 0) FROM traffic_daily t WHERE (l.repo IS NULL OR t.repo = l.repo) AND date BETWEEN b0 AND b1) AS rv_b,
-  (SELECT COUNT(*) FROM stars s WHERE (l.repo IS NULL OR s.repo = l.repo) AND date(starred_at) BETWEEN d0 AND d1) AS st,
-  (SELECT COUNT(*) FROM stars s WHERE (l.repo IS NULL OR s.repo = l.repo) AND date(starred_at) BETWEEN b0 AND b1) AS st_b,
+  (SELECT COALESCE(SUM(delta), 0) FROM sd WHERE (l.repo IS NULL OR sd.repo = l.repo) AND sd.day BETWEEN d0 AND d1) AS st,
+  (SELECT COALESCE(SUM(delta), 0) FROM sd WHERE (l.repo IS NULL OR sd.repo = l.repo) AND sd.day BETWEEN b0 AND b1) AS st_b,
   (SELECT followers FROM profile_daily WHERE day <= d1 ORDER BY day DESC LIMIT 1)
     - (SELECT followers FROM profile_daily WHERE day < d0 ORDER BY day DESC LIMIT 1) AS fl
 FROM l ORDER BY created_at DESC LIMIT 50`;
@@ -39,16 +40,16 @@ export async function page(req: Request, env: Env): Promise<Response> {
   if (!authorized(req, env)) return new Response('not found', { status: 404 });
   const q = (sql: string) => env.DB.prepare(sql);
   const [week, followers, events, stars, forks, repoVisits, daily, referrers, paths, last, links] = (await env.DB.batch([
-    q(`SELECT
+    q(`WITH sd AS (SELECT day, repo, stars - LAG(stars) OVER (PARTITION BY repo ORDER BY day) AS delta FROM repo_daily) SELECT
       (SELECT COALESCE(SUM(count),0) FROM profile_views WHERE day > date('now','-7 day')) AS pv,
       (SELECT COALESCE(SUM(count),0) FROM profile_views WHERE day <= date('now','-7 day') AND day > date('now','-14 day')) AS pv_prev,
       (SELECT COALESCE(SUM(views),0) FROM traffic_daily WHERE date > date('now','-7 day')) AS rv,
       (SELECT COALESCE(SUM(views),0) FROM traffic_daily WHERE date <= date('now','-7 day') AND date > date('now','-14 day')) AS rv_prev,
-      (SELECT COUNT(*) FROM stars WHERE starred_at > date('now','-7 day')) AS st,
+      (SELECT COALESCE(SUM(delta),0) FROM sd WHERE day > date('now','-7 day')) AS st,
       (SELECT COUNT(*) FROM forks WHERE created_at > date('now','-7 day')) AS fk`),
     q('SELECT day, followers, following FROM profile_daily ORDER BY day DESC LIMIT 8'),
     q(FOLLOWER_EVENTS),
-    q('SELECT repo, login, starred_at FROM stars ORDER BY starred_at DESC LIMIT 30'),
+    q(`WITH sd AS (SELECT day, repo, stars - LAG(stars) OVER (PARTITION BY repo ORDER BY day) AS delta FROM repo_daily) SELECT day, repo, (CASE WHEN delta > 0 THEN '+' ELSE '' END) || delta AS delta FROM sd WHERE delta != 0 ORDER BY day DESC LIMIT 30`),
     q('SELECT repo, owner, created_at FROM forks ORDER BY created_at DESC LIMIT 30'),
     q(`SELECT repo, SUM(views) AS views, SUM(view_uniques) AS uniques, SUM(clones) AS clones
        FROM traffic_daily WHERE date > date('now','-14 day') GROUP BY repo ORDER BY views DESC`),
@@ -148,7 +149,8 @@ ${table(paths, [['path', 'Página'], ['count', 'Visitas'], ['uniques', 'Personas
 ${table(events, [['day', 'Día'], ['kind', ''], ['login', 'Usuario']], 'Aún no hay cambios: se comparan las fotos de cada día a partir de mañana.')}
 
 <h2>Estrellas</h2>
-${table(stars, [['starred_at', 'Fecha'], ['login', 'Usuario'], ['repo', 'Repo']], 'Sin estrellas registradas.')}
+<p class="muted">GitHub no dice quién dio la estrella sin permisos de escritura; se cuenta cuántas cambian cada día.</p>
+${table(stars, [['day', 'Día'], ['repo', 'Repo'], ['delta', 'Estrellas']], 'Sin cambios en las estrellas todavía.')}
 
 <h2>Forks</h2>
 ${table(forks, [['created_at', 'Fecha'], ['owner', 'Usuario'], ['repo', 'Repo']], 'Sin forks registrados.')}
