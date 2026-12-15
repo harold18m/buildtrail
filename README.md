@@ -25,10 +25,10 @@ first real demo: the numbers in this README will be swapped for my own once ther
 - **Links per post.** `/x-reaper` counts the click (date, referer, country) and redirects. Link previews from X,
   LinkedIn, WhatsApp and Slack are counted separately so they don't inflate the numbers.
 - **Daily GitHub snapshot.** Views, clones, referrers and popular pages for every public repo; followers who came and
-  went; stars and forks with dates. Stored in D1 so the history outlives GitHub's 14-day window.
+  went; star counts per day (GitHub won't list stargazers without a write-scoped token) and forks with dates. Stored in D1 so the history outlives GitHub's 14-day window.
 - **Profile views.** A badge for your profile README: `![profile views](https://<your-domain>/views.svg)`.
 
-GitHub doesn't say *who* visits. The "who" comes only from followers, stars and forks.
+GitHub doesn't say *who* visits. The "who" comes only from followers and forks.
 
 The comparison is the 4 days after a post against the 4 days before. It shows what happened at the same time, not
 proof that the post caused it.
@@ -41,7 +41,7 @@ One Cloudflare Worker, one D1 database, an hourly cron (6 repos per run, to fit 
 # wrangler.jsonc: set GH_USER, PUBLIC_URL and your route
 npx wrangler deploy                                   # creates the D1 database on first deploy
 npx wrangler d1 migrations apply buildtrail --remote
-npx wrangler secret put GITHUB_TOKEN                  # fine-grained, read-only: Administration (repos) + Starring (account)
+npx wrangler secret put GITHUB_TOKEN                  # fine-grained, read-only: Administration (repos)
 npx wrangler secret put DASH_KEY                      # protects the dashboard and link creation
 ```
 
