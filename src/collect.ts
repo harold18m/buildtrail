@@ -53,8 +53,13 @@ async function collectRepo(env: Env, day: string, r: { repo: string; stars: numb
   const db = env.DB;
   const stmts: D1PreparedStatement[] = [];
 
+  // estrellas y forks no deben tumbar el traffic del repo: si fallan, se anota y sigue
+  const optional = async <T>(what: string, fn: () => Promise<T>): Promise<T | []> => {
+    try { return await fn(); } catch (e) { console.warn(`${r.repo} ${what}: ${(e as Error).message}`); return []; }
+  };
+
   if (r.stars > 0) {
-    const stargazers = await ghAll(env, `/repos/${full}/stargazers`, 'application/vnd.github.star+json');
+    const stargazers = await optional('estrellas', () => ghAll(env, `/repos/${full}/stargazers`, 'application/vnd.github.star+json'));
     for (const s of stargazers) {
       stmts.push(db.prepare(
         `INSERT INTO stars (repo, login, starred_at, first_seen, last_seen) VALUES (?, ?, ?, ?, ?)
@@ -64,7 +69,7 @@ async function collectRepo(env: Env, day: string, r: { repo: string; stars: numb
   }
 
   if (r.forks > 0) {
-    const forks = await ghAll(env, `/repos/${full}/forks`);
+    const forks = await optional('forks', () => ghAll(env, `/repos/${full}/forks`));
     for (const f of forks) {
       stmts.push(db.prepare(
         `INSERT INTO forks (repo, owner, created_at, first_seen, last_seen) VALUES (?, ?, ?, ?, ?)
